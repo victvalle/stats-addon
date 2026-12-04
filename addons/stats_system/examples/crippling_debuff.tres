@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="StatEffect" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://addons/stats_system/core/stat_effect.gd" id="1_effect"]
+[ext_resource type="Script" path="res://addons/stats_system/core/stat_modifier.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="StatModifier_move_speed"]
+script = ExtResource("2_modifier")
+stat_id = &"move_speed"
+operation = 1
+value = -0.25
+
+[resource]
+script = ExtResource("1_effect")
+id = &"crippling"
+display_name = "Crippling"
+description = "Reduces movement speed."
+polarity = 1
+duration = 5.0
+max_stacks = 1
+stacking_policy = 0
+modifiers = Array[ExtResource("2_modifier")]([SubResource("StatModifier_move_speed")])

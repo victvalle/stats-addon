@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="StatSheet" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://addons/stats_system/core/stat_sheet.gd" id="1_sheet"]
+[ext_resource type="Script" path="res://addons/stats_system/core/stat_definition.gd" id="2_definition"]
+[ext_resource type="Script" path="res://addons/stats_system/core/stat_scaling.gd" id="3_scaling"]
+
+[sub_resource type="Resource" id="StatDefinition_health"]
+script = ExtResource("2_definition")
+id = &"health"
+display_name = "Health"
+base_value = 100.0
+minimum = 0.0
+maximum = 999999.0
+
+[sub_resource type="Resource" id="StatDefinition_move_speed"]
+script = ExtResource("2_definition")
+id = &"move_speed"
+display_name = "Move speed"
+base_value = 240.0
+minimum = 0.0
+maximum = 2000.0
+
+[sub_resource type="Resource" id="StatScaling_move_speed"]
+script = ExtResource("3_scaling")
+stat_id = &"move_speed"
+scale = 1.0
+offset = 0.0
+minimum = 0.0
+maximum = 2000.0
+
+[resource]
+script = ExtResource("1_sheet")
+stats = Array[ExtResource("2_definition")]([SubResource("StatDefinition_health"), SubResource("StatDefinition_move_speed")])
+scaling = Array[ExtResource("3_scaling")]([SubResource("StatScaling_move_speed")])
