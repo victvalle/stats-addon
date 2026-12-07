@@ -8,12 +8,24 @@ signal stat_changed(stat_id: StringName, old_value: float, new_value: float)
 signal effect_applied(effect_id: StringName, stacks: int)
 signal effect_removed(effect_id: StringName)
 signal effect_stack_changed(effect_id: StringName, stacks: int)
+## Emitted after each accepted automatic or manual time step, for integrations.
+signal advanced(delta: float)
+
+enum UpdateMode {
+	AUTOMATIC,
+	MANUAL,
+}
 
 @export var stat_sheet: StatSheet
+@export var update_mode: UpdateMode = UpdateMode.AUTOMATIC:
+	set(value):
+		update_mode = value
+		_update_processing()
 
 var _active_effects: Array[ActiveStatEffect] = []
 var _cached_values: Dictionary = {}
 var _instance_scaling: Dictionary = {}
+var _is_advancing: bool = false
 
 
 func _ready() -> void:
@@ -22,6 +34,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if update_mode == UpdateMode.AUTOMATIC:
+		_advance_active_effects(delta)
+
+
+## Advance timed effects manually. This is accepted only in MANUAL mode.
+## Returns false for automatic mode, invalid deltas, or reentrant calls.
+func advance(delta: float) -> bool:
+	if update_mode != UpdateMode.MANUAL or not is_finite(delta) or delta < 0.0 or _is_advancing:
+		return false
+	_advance_active_effects(delta)
+	return true
+
+
+func _advance_active_effects(delta: float) -> void:
+	if _is_advancing:
+		return
+	_is_advancing = true
 	var expired_ids: Array[StringName] = []
 	for active in _active_effects:
 		if active.is_permanent():
@@ -32,6 +61,8 @@ func _process(delta: float) -> void:
 	for effect_id in expired_ids:
 		remove_effect(effect_id)
 	_sync_cache()
+	advanced.emit(delta)
+	_is_advancing = false
 
 
 ## Return a derived final value. Unknown stats safely evaluate to 0.
@@ -159,6 +190,9 @@ func _refresh_duration(active: ActiveStatEffect) -> void:
 
 
 func _update_processing() -> void:
+	if update_mode != UpdateMode.AUTOMATIC:
+		set_process(false)
+		return
 	for active in _active_effects:
 		if not active.is_permanent():
 			set_process(true)

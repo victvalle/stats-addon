@@ -13,7 +13,7 @@ Copie `addons/stats_system` para o projeto consumidor. Ative **Project > Project
 - `StatScaling`: transformação `valor * scale + offset`, limitada por min/max.
 - `StatModifier`: contribuição flat, percentual aditiva ou multiplicadora.
 - `StatEffect`: recurso de buff/debuff com duração, política de empilhamento e modificadores.
-- `StatsComponent`: composição por entidade; guarda efeitos ativos e escala local, calcula valores derivados e emite sinais.
+- `StatsComponent`: composição por entidade; guarda efeitos ativos e escala local, calcula valores derivados e emite sinais. Suporta avanço automático ou manual de efeitos temporizados.
 
 IDs de atributos e efeitos devem ser únicos em seu contexto. Valores desconhecidos retornam `0.0`.
 
@@ -35,6 +35,27 @@ func _on_stat_changed(id: StringName, old_value: float, new_value: float) -> voi
 ```
 
 Operações disponíveis: `apply_effect(effect)`, `remove_effect(id)`, `clear_effects()`, `get_active_effect_stacks(id)`, `get_stat(id)`, `set_stat_sheet(sheet)`.
+
+### Atualização manual
+
+Por padrão, efeitos com duração avançam automaticamente em `_process`. Para controlar a simulação externamente, configure `update_mode = StatsComponent.UpdateMode.MANUAL` no Inspector ou por código; o componente desativa o processamento automático. Nesse modo, chame `advance(delta)` uma vez por passo de simulação. A função retorna `true` quando o passo foi aceito; retorna `false` no modo automático, para `delta` negativo/não finito ou em avanço reentrante. Por exemplo:
+
+```gdscript
+stats.update_mode = StatsComponent.UpdateMode.MANUAL
+# No seu loop de simulação, exatamente uma vez por componente e passo:
+stats.advance(simulation_delta)
+```
+
+`advance()` avança as durações dos efeitos temporizados e remove os expirados. Efeitos permanentes não são afetados. Cada passo aceito também emite `advanced(delta)`, tanto no modo automático quanto no manual; sistemas acoplados podem ouvir esse sinal para avançar cooldowns ou execuções próprias sem adicionar um `_process` concorrente:
+
+```gdscript
+stats.advanced.connect(cooldown_component.advance)
+
+func _physics_process(delta: float) -> void:
+    stats.advance(delta) # MANUAL: um único relógio dirige stats e cooldowns.
+```
+
+O addon de stats não possui um sistema de cooldown ou de execução ativo próprio: o sinal é o ponto de integração para esses sistemas externos. Não conecte um listener que também atualize o mesmo relógio em `_process`, pois isso duplicaria o avanço externo.
 
 ### Criar uma definição
 

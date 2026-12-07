@@ -49,6 +49,35 @@ func _run() -> void:
 	_check(is_equal_approx(actor_a.get_stat(&"move_speed"), 276.0), "effect can be removed")
 	_check(is_equal_approx(actor_b.get_stat(&"move_speed"), 276.0), "removal does not affect other component")
 	_check(buff.max_stacks == 3, "shared effect resource remains unchanged")
+	_check(not actor_a.advance(0.1), "automatic mode rejects manual advance")
+
+	var manual_component := StatsComponent.new()
+	manual_component.stat_sheet = sheet
+	manual_component.update_mode = StatsComponent.UpdateMode.MANUAL
+	root.add_child(manual_component)
+	var manual_effect := StatEffect.new()
+	manual_effect.id = &"manual_timer"
+	manual_effect.duration = 1.0
+	manual_component.apply_effect(manual_effect)
+	_check(not manual_component.is_processing(), "manual mode disables automatic processing")
+	var manual_advanced_deltas: Array[float] = []
+	manual_component.advanced.connect(func(delta: float) -> void:
+		manual_advanced_deltas.append(delta)
+	)
+	var nested_advance_rejected := [false]
+	manual_component.effect_removed.connect(func(_effect_id: StringName) -> void:
+		nested_advance_rejected[0] = not manual_component.advance(0.1)
+	)
+	await create_timer(0.05).timeout
+	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 1, "manual mode does not auto-advance effects")
+	_check(manual_component.advance(0.5), "manual advance is accepted in manual mode")
+	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 1, "manual advance preserves unexpired effect")
+	_check(manual_component.advance(0.5), "subsequent manual step is accepted")
+	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 0, "manual advance expires timed effect")
+	_check(manual_advanced_deltas.size() == 2 and is_equal_approx(manual_advanced_deltas[0], 0.5), "accepted manual steps emit advanced")
+	_check(nested_advance_rejected[0], "reentrant/double advance is rejected")
+	_check(not manual_component.advance(-0.1), "negative manual delta is rejected")
+	manual_component.free()
 
 	var stacking_buff := StatEffect.new()
 	stacking_buff.id = &"test_stack"
