@@ -38,7 +38,7 @@ Operações disponíveis: `apply_effect(effect)`, `remove_effect(id)`, `clear_ef
 
 ### Atualização manual
 
-Por padrão, efeitos com duração avançam automaticamente em `_process`. Para controlar a simulação externamente, configure `update_mode = StatsComponent.UpdateMode.MANUAL` no Inspector ou por código; o componente desativa o processamento automático. Nesse modo, chame `advance(delta)` uma vez por passo de simulação. A função retorna `true` quando o passo foi aceito; retorna `false` no modo automático, para `delta` negativo/não finito ou em avanço reentrante. Por exemplo:
+Por padrão, efeitos com duração avançam automaticamente em `_process`. Para controlar a simulação externamente, configure `update_mode = StatsComponent.UpdateMode.MANUAL` no Inspector ou por código; o componente desativa o processamento automático. Nesse modo, chame `advance(delta)` uma vez por passo de simulação. A função não retorna valor: no modo manual, um passo válido avança os efeitos; valores negativos ou não finitos e chamadas reentrantes são ignorados. No modo automático, `advance()` emite um aviso e não avança os efeitos. Por exemplo:
 
 ```gdscript
 stats.update_mode = StatsComponent.UpdateMode.MANUAL

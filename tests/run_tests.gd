@@ -49,7 +49,12 @@ func _run() -> void:
 	_check(is_equal_approx(actor_a.get_stat(&"move_speed"), 276.0), "effect can be removed")
 	_check(is_equal_approx(actor_b.get_stat(&"move_speed"), 276.0), "removal does not affect other component")
 	_check(buff.max_stacks == 3, "shared effect resource remains unchanged")
-	_check(not actor_a.advance(0.1), "automatic mode rejects manual advance")
+	var automatic_advanced_deltas: Array[float] = []
+	actor_a.advanced.connect(func(delta: float) -> void:
+		automatic_advanced_deltas.append(delta)
+	)
+	actor_a.advance(0.1)
+	_check(automatic_advanced_deltas.is_empty(), "automatic mode rejects manual advance")
 
 	var manual_component := StatsComponent.new()
 	manual_component.stat_sheet = sheet
@@ -64,19 +69,24 @@ func _run() -> void:
 	manual_component.advanced.connect(func(delta: float) -> void:
 		manual_advanced_deltas.append(delta)
 	)
-	var nested_advance_rejected := [false]
+	var nested_advance_attempted := [false]
 	manual_component.effect_removed.connect(func(_effect_id: StringName) -> void:
-		nested_advance_rejected[0] = not manual_component.advance(0.1)
+		nested_advance_attempted[0] = true
+		manual_component.advance(0.1)
 	)
 	await create_timer(0.05).timeout
 	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 1, "manual mode does not auto-advance effects")
-	_check(manual_component.advance(0.5), "manual advance is accepted in manual mode")
+	manual_component.advance(0.5)
 	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 1, "manual advance preserves unexpired effect")
-	_check(manual_component.advance(0.5), "subsequent manual step is accepted")
+	_check(manual_advanced_deltas.size() == 1 and is_equal_approx(manual_advanced_deltas[0], 0.5), "manual step emits advanced")
+	manual_component.advance(0.5)
 	_check(manual_component.get_active_effect_stacks(&"manual_timer") == 0, "manual advance expires timed effect")
-	_check(manual_advanced_deltas.size() == 2 and is_equal_approx(manual_advanced_deltas[0], 0.5), "accepted manual steps emit advanced")
-	_check(nested_advance_rejected[0], "reentrant/double advance is rejected")
-	_check(not manual_component.advance(-0.1), "negative manual delta is rejected")
+	_check(manual_advanced_deltas.size() == 2 and is_equal_approx(manual_advanced_deltas[1], 0.5), "subsequent manual step emits advanced")
+	_check(nested_advance_attempted[0], "effect removal attempted a reentrant advance")
+	_check(manual_advanced_deltas.size() == 2, "reentrant advance is ignored")
+	manual_component.advance(-0.1)
+	manual_component.advance(INF)
+	_check(manual_advanced_deltas.size() == 2, "negative and non-finite deltas are ignored")
 	manual_component.free()
 
 	var stacking_buff := StatEffect.new()
