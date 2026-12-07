@@ -39,16 +39,15 @@ func _process(delta: float) -> void:
 
 
 ## Advance timed effects manually. This is accepted only in MANUAL mode.
-## Returns false for automatic mode, invalid deltas, or reentrant calls.
-func advance(delta: float) -> bool:
-	if update_mode != UpdateMode.MANUAL or not is_finite(delta) or delta < 0.0 or _is_advancing:
-		return false
+func advance(delta: float) -> void:
+	if update_mode != UpdateMode.MANUAL:
+		push_warning("StatsComponent.advance() requires update_mode to be MANUAL.")
+		return
 	_advance_active_effects(delta)
-	return true
 
 
 func _advance_active_effects(delta: float) -> void:
-	if _is_advancing:
+	if not is_finite(delta) or delta < 0.0 or _is_advancing:
 		return
 	_is_advancing = true
 	var expired_ids: Array[StringName] = []
